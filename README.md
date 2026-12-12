@@ -4,7 +4,7 @@ Tested in a Ubuntu 24.04. Should work in any environment with CMake and Qt insta
 
 # Pre build steps
 
-The project does not include images that will be used for the game. You can add them at `images/Cards` folder and then add each of the files in the `images.qrc` file to be included in the compilation of the project.
+The project does not include images that will be used for the game. You can add them at `resources/images/Cards` folder and then add each of the files in the `resources/images.qrc` file to be included in the compilation of the project.
 
 Images **MUST** be square.
 
@@ -25,5 +25,5 @@ From inside the project folder execute the following commands:
 
 ```
 cd ../build-memora-release
-./OnaMemorona
+./src/OnaMemorona
 ```
