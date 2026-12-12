@@ -8,6 +8,8 @@
 int main(int argc, char *argv[])
 {
     QApplication a(argc, argv);
+    QCoreApplication::setOrganizationName("Memorona");
+    QCoreApplication::setApplicationName("Memorona");
 
     QTranslator translator;
     const QStringList uiLanguages = QLocale::system().uiLanguages();

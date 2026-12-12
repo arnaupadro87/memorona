@@ -29,6 +29,7 @@ private slots:
     void onNewGameActionTriggered();
     void onRankingActionTriggered();
     void onDifficultyActionTriggered();
+    void onLoadImagesFromFolderActionTriggered();
     void onCardClicked(CardPosition);
     void updateStatusBar();
 
@@ -43,6 +44,8 @@ private:
     QStringList currentImagesSubset;
     QElapsedTimer gameElapsedTime;
     constexpr static auto CARD_BACKGROUND_FILEPATH{":/images/CardBackground.jpg"};
+    constexpr static auto DEFAULT_CARD_IMAGES_FOLDER{":/images/Cards/"};
+    constexpr static auto CARD_IMAGES_FOLDER_SETTINGS_KEY{"cardsImagesFolder"};
     constexpr static auto MSECS_TO_SECS_FACTOR{1000u};
     constexpr static auto SECS_TO_MINUTES_FACTOR{60u};
     constexpr static auto CARD_PIXMAP_WIDTH{120u};
@@ -62,7 +65,11 @@ private:
 
     void setupCardsGrid();
     ClickableCard* getCardWidget(const CardPosition &p_position) const;
-    void loadAvailableCardImagePaths();
+    void loadAvailableCardImagePaths(const QString &p_folder);
+    bool applyCardImagesFolder(const QString &p_folder);
+    uint32_t getDistinctImageCount() const;
+    uint32_t getRequiredImageCount(DifficultyLevels p_level) const;
+    void updateDifficultyActionsAvailability();
     QList<uint16_t> getRandomIndexesForImagesList() const;
     void chooseRandomSubsetOfImages();
     bool isGameOver() const;

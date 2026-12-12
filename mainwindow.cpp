@@ -2,13 +2,17 @@
 #include "rankingdialog.h"
 #include "./ui_mainwindow.h"
 
+#include <QAction>
 #include <QDebug>
+#include <QDir>
 #include <QDirIterator>
+#include <QFileDialog>
 #include <QInputDialog>
 #include <QLabel>
 #include <QMessageBox>
 #include <QPixmap>
 #include <QRandomGenerator>
+#include <QSettings>
 
 
 using namespace std::chrono_literals;
@@ -25,6 +29,7 @@ MainWindow::MainWindow(QWidget *parent)
     ui->setupUi(this);
     connect(ui->actionNewGame, &QAction::triggered, this, &MainWindow::onNewGameActionTriggered);
     connect(ui->actionRanking, &QAction::triggered, this, &MainWindow::onRankingActionTriggered);
+    connect(ui->actionLoadImagesFromFolder, &QAction::triggered, this, &MainWindow::onLoadImagesFromFolderActionTriggered);
     connect(ui->actionSetDifficultyToEasy, &QAction::triggered, this, &MainWindow::onDifficultyActionTriggered);
     connect(ui->actionSetDifficultyToMedium, &QAction::triggered, this, &MainWindow::onDifficultyActionTriggered);
     connect(ui->actionSetDifficultyToHigh, &QAction::triggered, this, &MainWindow::onDifficultyActionTriggered);
@@ -33,7 +38,12 @@ MainWindow::MainWindow(QWidget *parent)
     constexpr auto timeout{1000ms};
     statusBarUpdateTimer->start(timeout);
 
-    loadAvailableCardImagePaths();
+    QSettings settings;
+    const QString savedFolder{settings.value(CARD_IMAGES_FOLDER_SETTINGS_KEY, DEFAULT_CARD_IMAGES_FOLDER).toString()};
+    if(!applyCardImagesFolder(savedFolder)) {
+        applyCardImagesFolder(DEFAULT_CARD_IMAGES_FOLDER);
+    }
+    updateDifficultyActionsAvailability();
     onDifficultyActionTriggered();
 }
 
@@ -69,6 +79,31 @@ void MainWindow::onDifficultyActionTriggered()
     ranking.load(currentLevelName);
     setupCardsGrid();
     resetCards();
+}
+
+void MainWindow::onLoadImagesFromFolderActionTriggered()
+{
+    QSettings settings;
+    const QString currentFolder{settings.value(CARD_IMAGES_FOLDER_SETTINGS_KEY, DEFAULT_CARD_IMAGES_FOLDER).toString()};
+    const QString selectedFolder{QFileDialog::getExistingDirectory(this, tr("Select the folder with the card images"), currentFolder)};
+    if(selectedFolder.isEmpty()) {
+        return;
+    }
+
+    loadAvailableCardImagePaths(selectedFolder);
+    if(getDistinctImageCount() < getRequiredImageCount(DifficultyLevels::EASY)) {
+        QMessageBox::warning(this, tr("Not enough images"),
+            QString(tr("The selected folder contains %1 image(s), but at least %2 are required to play the easiest level."))
+                .arg(getDistinctImageCount())
+                .arg(getRequiredImageCount(DifficultyLevels::EASY)));
+        applyCardImagesFolder(currentFolder);
+        updateDifficultyActionsAvailability();
+        return;
+    }
+
+    settings.setValue(CARD_IMAGES_FOLDER_SETTINGS_KEY, selectedFolder);
+    updateDifficultyActionsAvailability();
+    onDifficultyActionTriggered();
 }
 
 void MainWindow::onCardClicked(CardPosition p_clickedCardPosition)
@@ -133,13 +168,52 @@ ClickableCard* MainWindow::getCardWidget(const CardPosition &p_position) const
     return static_cast<ClickableCard*>(ui->gridLayout->itemAtPosition(p_position.first, p_position.second)->widget());
 }
 
-void MainWindow::loadAvailableCardImagePaths()
+void MainWindow::loadAvailableCardImagePaths(const QString &p_folder)
 {
-    constexpr auto CARD_IMAGES_FOLDER{":/images/Cards/"};
-    QDirIterator it(CARD_IMAGES_FOLDER, QDirIterator::Subdirectories);
+    availableCardImagePaths.clear();
+    QDirIterator it(p_folder, {"*.png", "*.jpg", "*.jpeg", "*.bmp", "*.gif"}, QDir::Files, QDirIterator::Subdirectories);
     while (it.hasNext()) {
         auto path{it.next()};
         availableCardImagePaths << path << path;
+    }
+}
+
+bool MainWindow::applyCardImagesFolder(const QString &p_folder)
+{
+    loadAvailableCardImagePaths(p_folder);
+    return getDistinctImageCount() >= getRequiredImageCount(DifficultyLevels::EASY);
+}
+
+uint32_t MainWindow::getDistinctImageCount() const
+{
+    return availableCardImagePaths.size() / 2u;
+}
+
+uint32_t MainWindow::getRequiredImageCount(DifficultyLevels p_level) const
+{
+    const auto &level{difficultyLevels.at(p_level)};
+    return static_cast<uint32_t>(level.getNumberOfRows()) * level.getNumberOfColumns() / 2u;
+}
+
+void MainWindow::updateDifficultyActionsAvailability()
+{
+    const QList<QAction*> difficultyActions{ui->actionSetDifficultyToEasy,
+                                            ui->actionSetDifficultyToMedium,
+                                            ui->actionSetDifficultyToHigh};
+    const auto distinctImages{getDistinctImageCount()};
+    int highestAvailableLevel{-1};
+
+    for(int level{0}; level < difficultyActions.size(); level++) {
+        const auto isAvailable{distinctImages >= getRequiredImageCount(static_cast<DifficultyLevels>(level))};
+        difficultyActions.at(level)->setEnabled(isAvailable);
+        if(isAvailable) {
+            highestAvailableLevel = level;
+        }
+    }
+
+    const QAction *checkedAction{ui->difficultyActionGroup->checkedAction()};
+    if(highestAvailableLevel >= 0 && (!checkedAction || !checkedAction->isEnabled())) {
+        difficultyActions.at(highestAvailableLevel)->setChecked(true);
     }
 }
 

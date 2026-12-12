@@ -73,10 +73,11 @@
      <addaction name="actionSetDifficultyToMedium"/>
      <addaction name="actionSetDifficultyToHigh"/>
     </widget>
-    <addaction name="actionNewGame"/>
-    <addaction name="menuDifficulty"/>
-    <addaction name="actionRanking"/>
-    <addaction name="actionQuit"/>
+     <addaction name="actionNewGame"/>
+     <addaction name="menuDifficulty"/>
+     <addaction name="actionRanking"/>
+     <addaction name="actionLoadImagesFromFolder"/>
+     <addaction name="actionQuit"/>
    </widget>
    <addaction name="menuGame"/>
   </widget>
@@ -94,6 +95,11 @@
   <action name="actionRanking">
    <property name="text">
     <string>Ranking</string>
+   </property>
+  </action>
+  <action name="actionLoadImagesFromFolder">
+   <property name="text">
+    <string>Load images from folder...</string>
    </property>
   </action>
   <actiongroup name="difficultyActionGroup">
