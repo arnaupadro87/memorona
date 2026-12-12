@@ -68,7 +68,6 @@ private:
     void loadAvailableCardImagePaths(const QString &p_folder);
     bool applyCardImagesFolder(const QString &p_folder);
     uint32_t getDistinctImageCount() const;
-    uint32_t getRequiredImageCount(DifficultyLevels p_level) const;
     void updateDifficultyActionsAvailability();
     QList<uint16_t> getRandomIndexesForImagesList() const;
     void chooseRandomSubsetOfImages();

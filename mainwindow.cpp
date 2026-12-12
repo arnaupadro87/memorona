@@ -91,11 +91,11 @@ void MainWindow::onLoadImagesFromFolderActionTriggered()
     }
 
     loadAvailableCardImagePaths(selectedFolder);
-    if(getDistinctImageCount() < getRequiredImageCount(DifficultyLevels::EASY)) {
+    if(!isDifficultyLevelAvailable(difficultyLevels, DifficultyLevels::EASY, getDistinctImageCount())) {
         QMessageBox::warning(this, tr("Not enough images"),
             QString(tr("The selected folder contains %1 image(s), but at least %2 are required to play the easiest level."))
                 .arg(getDistinctImageCount())
-                .arg(getRequiredImageCount(DifficultyLevels::EASY)));
+                .arg(difficultyLevels.at(DifficultyLevels::EASY).getRequiredNumberOfImages()));
         applyCardImagesFolder(currentFolder);
         updateDifficultyActionsAvailability();
         return;
@@ -181,18 +181,12 @@ void MainWindow::loadAvailableCardImagePaths(const QString &p_folder)
 bool MainWindow::applyCardImagesFolder(const QString &p_folder)
 {
     loadAvailableCardImagePaths(p_folder);
-    return getDistinctImageCount() >= getRequiredImageCount(DifficultyLevels::EASY);
+    return isDifficultyLevelAvailable(difficultyLevels, DifficultyLevels::EASY, getDistinctImageCount());
 }
 
 uint32_t MainWindow::getDistinctImageCount() const
 {
     return availableCardImagePaths.size() / 2u;
-}
-
-uint32_t MainWindow::getRequiredImageCount(DifficultyLevels p_level) const
-{
-    const auto &level{difficultyLevels.at(p_level)};
-    return static_cast<uint32_t>(level.getNumberOfRows()) * level.getNumberOfColumns() / 2u;
 }
 
 void MainWindow::updateDifficultyActionsAvailability()
@@ -201,16 +195,13 @@ void MainWindow::updateDifficultyActionsAvailability()
                                             ui->actionSetDifficultyToMedium,
                                             ui->actionSetDifficultyToHigh};
     const auto distinctImages{getDistinctImageCount()};
-    int highestAvailableLevel{-1};
 
     for(int level{0}; level < difficultyActions.size(); level++) {
-        const auto isAvailable{distinctImages >= getRequiredImageCount(static_cast<DifficultyLevels>(level))};
-        difficultyActions.at(level)->setEnabled(isAvailable);
-        if(isAvailable) {
-            highestAvailableLevel = level;
-        }
+        difficultyActions.at(level)->setEnabled(
+            isDifficultyLevelAvailable(difficultyLevels, static_cast<DifficultyLevels>(level), distinctImages));
     }
 
+    const int highestAvailableLevel{getHighestAvailableDifficultyLevel(difficultyLevels, distinctImages)};
     const QAction *checkedAction{ui->difficultyActionGroup->checkedAction()};
     if(highestAvailableLevel >= 0 && (!checkedAction || !checkedAction->isEnabled())) {
         difficultyActions.at(highestAvailableLevel)->setChecked(true);

@@ -56,3 +56,9 @@ add_executable(TestRanking test/test_ranking.cpp)
 add_test(NAME TestRanking COMMAND TestRanking)
 
 target_link_libraries(TestRanking PRIVATE Qt::Test Memorona)
+
+add_executable(TestDifficultyLevel test/test_difficultylevel.cpp)
+
+add_test(NAME TestDifficultyLevel COMMAND TestDifficultyLevel)
+
+target_link_libraries(TestDifficultyLevel PRIVATE Qt::Test Memorona)
